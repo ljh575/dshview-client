@@ -195,8 +195,14 @@ Copy-Item (Join-Path $ScriptRoot 'dshview.ini') $OutDir -Force
 Copy-Item (Join-Path $ScriptRoot 'README.md') $OutDir -Force
 if (Test-Path (Join-Path $ScriptRoot 'README.en.md')) { Copy-Item (Join-Path $ScriptRoot 'README.en.md') $OutDir -Force }
 if (Test-Path (Join-Path $ScriptRoot 'LICENSE')) { Copy-Item (Join-Path $ScriptRoot 'LICENSE') $OutDir -Force }
-# The README embeds docs/ic-*.png, so the images travel with it.
-if (Test-Path (Join-Path $ScriptRoot 'docs')) { Copy-Item (Join-Path $ScriptRoot 'docs') (Join-Path $OutDir 'docs') -Recurse -Force }
+# The README embeds docs/ic-*.png, so the images travel with it. Remove the
+# destination first: Copy-Item -Recurse nests the source inside an existing
+# destination (docs/docs), which only grows on every incremental build.
+if (Test-Path (Join-Path $ScriptRoot 'docs')) {
+    $docsDest = Join-Path $OutDir 'docs'
+    Remove-Item $docsDest -Recurse -Force -ErrorAction SilentlyContinue
+    Copy-Item (Join-Path $ScriptRoot 'docs') $docsDest -Recurse -Force
+}
 
 Write-Step 'Compiling DSHView.exe'
 $icon = Join-Path $ScriptRoot 'src/app_dsh.ico'
@@ -261,7 +267,7 @@ if ($Zip) {
     try {
         Get-ChildItem $OutDir -Recurse -File | ForEach-Object {
             $rel = $_.FullName.Substring($outPrefix.Length).Replace('\', '/')
-            $entry = $archive.CreateEntry("$rootFolder/$rel", [System.IO.Compression.CompressionLevel]::Optimal)
+            $entry = $archive.CreateEntry("$rootFolder/$rel", [System.IO.Compression.CompressionLevel]::SmallestSize)
             $in = [System.IO.File]::Open($_.FullName, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::Read)
             try {
                 $out = $entry.Open()
