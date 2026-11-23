@@ -1262,6 +1262,16 @@ namespace DshView
                 return;
             }
 
+            // Answer the taskbar's and Alt-Tab's icon request with the runtime
+            // icon (icon= from dshview.ini). Without this a borderless window can
+            // fall back to the exe's static /win32icon, which is exactly the
+            // "taskbar shows a different icon than the tray" bug.
+            if (m.Msg == 0x007F) // WM_GETICON
+            {
+                Icon ic = Icon;
+                if (ic != null) { m.Result = ic.Handle; return; }
+            }
+
             // A borderless window maximises over the whole screen including the task
             // bar; clamp the maximized size/position to the working area instead.
             if (m.Msg == 0x0024) // WM_GETMINMAXINFO
