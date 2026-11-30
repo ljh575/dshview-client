@@ -189,6 +189,7 @@ src/Icon*.cs          图标生成/合成工具（生成 ico 用的，不参与�
 src/IcoExtract.cs     从 PE 里原样导出 RT_GROUP_ICON
 build.ps1             一键构建
 dshview.ini           配置模板
+RELEASE-NOTES.md      发布说明（随包分发）
 docs/ic-*.png        图标在浅底/深底下的效果图（README 表格用）
 ```
 

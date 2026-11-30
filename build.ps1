@@ -195,6 +195,7 @@ Copy-Item (Join-Path $ScriptRoot 'dshview.ini') $OutDir -Force
 Copy-Item (Join-Path $ScriptRoot 'README.md') $OutDir -Force
 if (Test-Path (Join-Path $ScriptRoot 'README.en.md')) { Copy-Item (Join-Path $ScriptRoot 'README.en.md') $OutDir -Force }
 if (Test-Path (Join-Path $ScriptRoot 'LICENSE')) { Copy-Item (Join-Path $ScriptRoot 'LICENSE') $OutDir -Force }
+if (Test-Path (Join-Path $ScriptRoot 'RELEASE-NOTES.md')) { Copy-Item (Join-Path $ScriptRoot 'RELEASE-NOTES.md') $OutDir -Force }
 # The README embeds docs/ic-*.png, so the images travel with it. Remove the
 # destination first: Copy-Item -Recurse nests the source inside an existing
 # destination (docs/docs), which only grows on every incremental build.
