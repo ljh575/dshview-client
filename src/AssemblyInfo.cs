@@ -6,5 +6,5 @@ using System.Reflection;
 // the FileDescription shown in Explorer's Properties dialog.
 [assembly: AssemblyTitle("DSHView")]
 [assembly: AssemblyProduct("DSHView")]
-[assembly: AssemblyVersion("1.2.1.4")]
-[assembly: AssemblyFileVersion("1.2.1.4")]
+[assembly: AssemblyVersion("1.2.1.5")]
+[assembly: AssemblyFileVersion("1.2.1.5")]

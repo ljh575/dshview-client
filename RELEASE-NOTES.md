@@ -1,20 +1,25 @@
-# DSHView 1.2.1.4 发布说明 / Release Notes
+# DSHView 1.2.1.5 发布说明 / Release Notes
 
-版本 Version：1.2.1.4
-日期 Date：2026-11-23
+版本 Version：1.2.1.5
+日期 Date：2026-12-04
 分支 Branch：6fe18d7-fixes
 
 ## 本版本变更 / Changes in this build
 
-### 1.2.1.4（本次）
+### 1.2.1.5（本次）
 
-1. **任务栏图标跟随 ini 配置**：无边框窗口的任务栏图标此前会回退成 exe 的静态图标（官方图），与托盘里按 `icon=` 显示的图标不一致。现在窗口在 `WM_GETICON` 里直接返回运行时图标，任务栏与托盘始终一致，并统一跟随 `icon=` 配置。
+1. **修复任务栏图标不同步**：1.2.1.4 只应答了 `WM_GETICON`，但任务栏是靠程序主动 `WM_SETICON` 来取图标的，从不主动推送就会回退到 exe 静态图标（官方彩色圆底图），与托盘按 `icon=` 显示的单色鲸鱼不一致。现在窗口显示后主动推送 `ICON_SMALL`(16px) 与 `ICON_BIG`(32px) 两个尺寸，`WM_GETICON` 也按尺寸正确应答，任务栏与托盘图标一致。
+   *Fix taskbar icon desync*: 1.2.1.4 only answered `WM_GETICON`, but the taskbar takes a window's icon from an explicit `WM_SETICON` push and otherwise falls back to the exe's static icon. The window now pushes correctly sized `ICON_SMALL` (16px) and `ICON_BIG` (32px) handles after it is shown, and answers `WM_GETICON` per size, so taskbar and tray agree.
+
+### 1.2.1.4
+
+2. **任务栏图标跟随 ini 配置**：无边框窗口的任务栏图标此前会回退成 exe 的静态图标（官方图），与托盘里按 `icon=` 显示的图标不一致。现在窗口在 `WM_GETICON` 里直接返回运行时图标，任务栏与托盘始终一致，并统一跟随 `icon=` 配置。
    *Taskbar icon follows the ini*: the borderless window used to answer the taskbar with the exe's static icon, so it disagreed with the tray. The window now returns its runtime icon for `WM_GETICON`, keeping taskbar and tray in sync with `icon=`.
 
-2. **发布包压缩优化**：zip 压缩级别从 `Optimal` 改为 `SmallestSize`，发布包由 267MB 降到 247MB（比 1.2.1.3 的 261MB 还小）。
+3. **发布包压缩优化**：zip 压缩级别从 `Optimal` 改为 `SmallestSize`，发布包由 267MB 降到 247MB（比 1.2.1.3 的 261MB 还小）。
    *Smaller release archive*: the zip now uses `SmallestSize` instead of `Optimal`, shrinking the package from 267MB to 247MB (smaller than 1.2.1.3's 261MB).
 
-3. **修复增量构建的 `docs/docs` 嵌套**：构建脚本原本在输出目录已存在 `docs` 时会把源目录再套一层，导致 `docs/docs/` 每次构建累积一层。
+4. **修复增量构建的 `docs/docs` 嵌套**：构建脚本原本在输出目录已存在 `docs` 时会把源目录再套一层，导致 `docs/docs/` 每次构建累积一层。
    *Fix nested `docs/docs` on incremental builds*: the build script re-nested the source `docs` folder into an existing destination on every incremental build.
 
 ### 1.2.1.3

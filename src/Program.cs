@@ -406,7 +406,7 @@ namespace DshView
             {
                 // Defer until the window is fully shown: the WebView2 controller needs
                 // a live parent HWND, and creating it during Load races with layout.
-                BeginInvoke((MethodInvoker)delegate { BeginInit(); });
+                BeginInvoke((MethodInvoker)delegate { ApplyWindowIcon(); BeginInit(); });
             };
 
             FormClosing += OnFormClosing;
@@ -534,6 +534,54 @@ namespace DshView
                 }
             }
             return bmp;
+        }
+
+        // Pushes the runtime icon to the window so the taskbar and Alt-Tab use it
+        // instead of the exe's static /win32icon. Setting Form.Icon before the
+        // handle exists never sends WM_SETICON, and the taskbar resolves a window's
+        // icon by asking the window rather than by polling WM_GETICON, so the push
+        // has to happen after the handle is live. Small and big are set separately
+        // so the taskbar gets a 16px frame instead of a rescaled 32px one.
+        private void ApplyWindowIcon()
+        {
+            if (!IsHandleCreated) return;
+            try
+            {
+                if (Icon == null) return;
+                SendMessage(Handle, 0x0080, (IntPtr)0, TypeIcon(false)); // ICON_SMALL
+                SendMessage(Handle, 0x0080, (IntPtr)1, TypeIcon(true));  // ICON_BIG
+                App.Log("window icon pushed to the taskbar");
+            }
+            catch (Exception ex) { App.Log("window icon push failed: " + ex.Message); }
+        }
+
+        // HICONs handed out for WM_GETICON. They must outlive the call: the system
+        // keeps the handle, so the sized Icon objects are cached and only replaced
+        // when the icon changes.
+        private Icon _iconSmall;
+        private Icon _iconBig;
+        private Icon _iconSource;
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
+
+        private IntPtr TypeIcon(bool large)
+        {
+            try
+            {
+                Icon source = Icon;
+                if (source == null) return IntPtr.Zero;
+                if (!ReferenceEquals(_iconSource, source) || _iconSmall == null || _iconBig == null)
+                {
+                    if (_iconSmall != null) { try { _iconSmall.Dispose(); } catch { } }
+                    if (_iconBig != null) { try { _iconBig.Dispose(); } catch { } }
+                    _iconSmall = new Icon(source, SystemInformation.SmallIconSize.Width, SystemInformation.SmallIconSize.Height);
+                    _iconBig = new Icon(source, SystemInformation.IconSize.Width, SystemInformation.IconSize.Height);
+                    _iconSource = source;
+                }
+                return large ? _iconBig.Handle : _iconSmall.Handle;
+            }
+            catch { return IntPtr.Zero; }
         }
 
         private void ToggleMaximize()
@@ -1006,6 +1054,7 @@ namespace DshView
                     Icon icon = App.PickThemeIcon(_s.Icon);
                     Icon = icon;
                     if (_tray != null) _tray.Icon = icon;
+                    ApplyWindowIcon();
                 }
                 catch (Exception ex) { App.Log("icon apply failed: " + ex.Message); }
             }
@@ -1263,13 +1312,17 @@ namespace DshView
             }
 
             // Answer the taskbar's and Alt-Tab's icon request with the runtime
-            // icon (icon= from dshview.ini). Without this a borderless window can
-            // fall back to the exe's static /win32icon, which is exactly the
-            // "taskbar shows a different icon than the tray" bug.
+            // icon (icon= from dshview.ini). ApplyWindowIcon() pushes it with
+            // WM_SETICON as well; this branch covers the callers that ask.
             if (m.Msg == 0x007F) // WM_GETICON
             {
                 Icon ic = Icon;
-                if (ic != null) { m.Result = ic.Handle; return; }
+                if (ic != null)
+                {
+                    long which = m.WParam.ToInt64();
+                    IntPtr h = which == 0 ? TypeIcon(false) : TypeIcon(true);
+                    if (h != IntPtr.Zero) { m.Result = h; return; }
+                }
             }
 
             // A borderless window maximises over the whole screen including the task
